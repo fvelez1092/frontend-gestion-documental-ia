@@ -1,93 +1,57 @@
-import { useEffect, useMemo, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, LoaderCircle, Minus, Plus } from "lucide-react";
 import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
-import { api } from "../services/api";
+import { Link, useSearchParams } from "react-router-dom";
+import { api, getApiError } from "../services/api";
 
-pdfjs.GlobalWorkerOptions.workerSrc = `//unpkg.com/pdfjs-dist@${pdfjs.version}/build/pdf.worker.min.js`;
+pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
 export default function DocumentViewerPage() {
   const [params] = useSearchParams();
   const name = params.get("name") || "";
-  const initialPage = Number(params.get("page") || "1");
-
-  const [numPages, setNumPages] = useState<number | null>(null);
-  const [page, setPage] = useState<number>(Math.max(1, initialPage));
-  const [scale, setScale] = useState(1.1);
-
-  const apiBase = (api.defaults?.baseURL || "").replace(/\/+$/, "");
-  const fileUrl = useMemo(() => {
-    if (!name) return "";
-    return `${apiBase}/document/view?name=${encodeURIComponent(name)}`;
-  }, [apiBase, name]);
+  const [pdf, setPdf] = useState<Blob | null>(null);
+  const [error, setError] = useState("");
+  const [numPages, setNumPages] = useState(0);
+  const [page, setPage] = useState(Math.max(1, Number(params.get("page")) || 1));
+  const [scale, setScale] = useState(1.05);
 
   useEffect(() => {
-    setPage(Math.max(1, initialPage));
-  }, [initialPage]);
+    let active = true;
+    const load = async () => {
+      if (!name) { setError("No se indicó el documento que se debe abrir."); return; }
+      try {
+        const response = await api.get<Blob>("/document/view", { params: { name }, responseType: "blob" });
+        if (active) setPdf(response.data);
+      } catch (reason) {
+        if (active) setError(getApiError(reason, "No se pudo abrir el documento."));
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, [name]);
 
-  if (!name) {
-    return (
-      <div className="p-6">
-        <p className="text-red-600">
-          Falta el parámetro <b>name</b>.
-        </p>
-        <Link to="/" className="text-blue-700 underline">
-          Volver
-        </Link>
-      </div>
-    );
-  }
+  const download = () => {
+    if (!pdf) return;
+    const url = URL.createObjectURL(pdf);
+    const link = window.document.createElement("a");
+    link.href = url; link.download = name; link.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
-    <div className="w-full min-h-screen flex flex-col bg-gray-50">
-      {/* Toolbar */}
-      <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 bg-white">
-        <div className="flex items-center gap-3">
-          <Link to="/" className="text-blue-700 underline">← Volver</Link>
-          <span className="text-sm text-gray-600 break-all">{name}</span>
-          {fileUrl && (
-            <a
-              href={fileUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="text-xs px-2 py-1 rounded-lg border border-gray-300 hover:bg-gray-50"
-            >
-              Abrir en pestaña
-            </a>
-          )}
+    <div className="viewer-shell">
+      <header className="viewer-toolbar">
+        <div><Link to="/">← Volver</Link><strong>{name || "Documento"}</strong></div>
+        <div className="viewer-controls">
+          <button onClick={() => setScale((value) => Math.max(.5, value - .1))} title="Alejar"><Minus size={17} /></button><span>{Math.round(scale * 100)}%</span><button onClick={() => setScale((value) => Math.min(2, value + .1))} title="Acercar"><Plus size={17} /></button>
+          <i />
+          <button disabled={page <= 1} onClick={() => setPage((value) => value - 1)}><ChevronLeft size={17} /></button><span>{page} / {numPages || "—"}</span><button disabled={!numPages || page >= numPages} onClick={() => setPage((value) => value + 1)}><ChevronRight size={17} /></button>
+          <button disabled={!pdf} onClick={download} title="Descargar"><Download size={18} /></button>
         </div>
-
-        <div className="flex items-center gap-2">
-          <button onClick={() => setScale((s) => Math.max(0.5, s - 0.1))} className="px-2 py-1 rounded-lg border">−</button>
-          <span className="text-sm w-12 text-center">{Math.round(scale * 100)}%</span>
-          <button onClick={() => setScale((s) => Math.min(2, s + 0.1))} className="px-2 py-1 rounded-lg border">＋</button>
-          {numPages && (
-            <div className="ml-4 flex items-center gap-1 text-sm">
-              <button onClick={() => setPage((p) => Math.max(1, p - 1))} className="px-2 py-1 rounded-lg border">◀</button>
-              <span>{page} / {numPages}</span>
-              <button onClick={() => setPage((p) => Math.min(numPages || 1, p + 1))} className="px-2 py-1 rounded-lg border">▶</button>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Lienzo */}
-      <div className="flex-1 flex justify-center py-6">
-        {fileUrl ? (
-          <div className="shadow-sm bg-white rounded-xl p-3">
-            <Document
-              file={fileUrl}
-              onLoadSuccess={(info) => setNumPages(info.numPages || 1)}
-              onLoadError={(e) => console.error("PDF load error", e)}
-            >
-              <Page pageNumber={page} scale={scale} renderTextLayer renderAnnotationLayer />
-            </Document>
-          </div>
-        ) : (
-          <div className="text-gray-500">No se pudo construir la URL del documento.</div>
-        )}
-      </div>
+      </header>
+      {error ? <div className="viewer-message alert alert-error">{error}</div> : !pdf ? <div className="viewer-message"><LoaderCircle className="spin" /><p>Cargando PDF protegido…</p></div> : <div className="pdf-canvas"><Document file={pdf} onLoadSuccess={({ numPages: count }) => { setNumPages(count); setPage((value) => Math.min(value, count)); }} onLoadError={() => setError("El archivo no pudo ser interpretado como PDF.")}><Page pageNumber={page} scale={scale} renderTextLayer renderAnnotationLayer /></Document></div>}
     </div>
   );
 }

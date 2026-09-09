@@ -1,23 +1,44 @@
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import { Sidebar } from "./components/Sidebar";
-import { Home } from "./pages/Home";
-import { UploadPage } from "./pages/UploadPage";
+import { BrowserRouter, Navigate, Outlet, Route, Routes } from "react-router-dom";
 import DocumentViewerPage from "./components/DocumentViewerPage";
+import { Sidebar } from "./components/Sidebar";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { Home } from "./pages/Home";
+import { LoginPage } from "./pages/LoginPage";
+import { UploadPage } from "./pages/UploadPage";
 
-function App() {
+const ProtectedLayout = () => {
+  const { isAuthenticated } = useAuth();
+  if (!isAuthenticated) return <Navigate to="/login" replace />;
   return (
-    <Router>
+    <div className="min-h-screen bg-slate-50">
       <Sidebar />
-      <div className="ml-0 md:ml-64 transition-all p-6">
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/upload" element={<UploadPage />} />
-          <Route path="/viewer" element={<DocumentViewerPage />} />
-        </Routes>
-      </div>
-    </Router>
+      <main className="min-h-screen md:ml-72"><Outlet /></main>
+    </div>
   );
 };
 
+const AdminRoute = () => {
+  const { session } = useAuth();
+  return session?.role === "admin" ? <Outlet /> : <Navigate to="/" replace />;
+};
 
-export default App
+const AppRoutes = () => {
+  const { isAuthenticated } = useAuth();
+  return (
+    <Routes>
+      <Route path="/login" element={isAuthenticated ? <Navigate to="/" replace /> : <LoginPage />} />
+      <Route element={<ProtectedLayout />}>
+        <Route index element={<Home />} />
+        <Route path="viewer" element={<DocumentViewerPage />} />
+        <Route element={<AdminRoute />}>
+          <Route path="upload" element={<UploadPage />} />
+        </Route>
+      </Route>
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+};
+
+export default function App() {
+  return <BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter>;
+}

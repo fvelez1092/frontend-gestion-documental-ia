@@ -1,17 +1,14 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
 import { UploadButton } from "../components/UploadButton";
 
 export const UploadPage = () => {
-    const handleUploadSuccess = () => {
-        console.log("Documento subido correctamente");
-    };
-
-    return (
-        <div className="flex flex-col items-center justify-start min-h-screen bg-white p-8">
-            <h1 className="text-3xl font-bold mb-8 text-gray-900">Subir documento</h1>
-
-            <div className="flex justify-center">
-                <UploadButton onUploadSuccess={handleUploadSuccess} />
-            </div>
-        </div>
-    );
+  const [uploaded, setUploaded] = useState(false);
+  return (
+    <div className="page-shell narrow-page">
+      <header className="page-header"><div><p className="eyebrow">Administración</p><h1>Subir documento</h1><p>El PDF se guardará y se incorporará automáticamente al índice vectorial.</p></div></header>
+      <UploadButton onUploadSuccess={() => setUploaded(true)} />
+      {uploaded && <Link className="back-link" to="/">← Volver al listado de documentos</Link>}
+    </div>
+  );
 };

@@ -1,63 +1,30 @@
 import { useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Menu, X, FileText, Upload } from "lucide-react";
+import { FileStack, Files, LogOut, Menu, Upload, X } from "lucide-react";
+import { NavLink } from "react-router-dom";
+import { useAuth } from "../context/AuthContext";
 
 export const Sidebar = () => {
     const [isOpen, setIsOpen] = useState(false);
-    const navigate = useNavigate();
-    const location = useLocation();
-
-    const handleNavigation = (path: string) => {
-        setIsOpen(false);
-        setTimeout(() => {
-            if (location.pathname !== path) navigate(path);
-        }, 300); 
-    };
+    const { session, logout } = useAuth();
 
     return (
         <>
-            {!isOpen && (
-                <button
-                    className="fixed top-4 left-4 z-30 p-2 bg-gray-800 text-white rounded-md shadow-md hover:bg-gray-600 transition-colors"
-                    onClick={() => setIsOpen(true)}
-                >
-                    <Menu size={24} />
-                </button>
-            )}
-
-            <aside
-                className={`fixed top-0 left-0 h-full w-64 bg-gray-800 text-gray-100 shadow-lg transform transition-transform duration-300 z-40
-    ${isOpen ? "translate-x-0" : "-translate-x-full"}`}
-            >
-
-                <div className="p-6 relative">
-                    <button
-                        className="absolute top-4 right-4 p-2 bg-gray-200 text-gray-800 rounded-md shadow hover:bg-gray-300 transition-colors"
-                        onClick={() => setIsOpen(false)}
-                    >
-                        <X size={24} />
-                    </button>
-
-                    <h2 className="text-2xl font-bold mb-8 text-white">Gestión Documental</h2>
-
-                    <nav className="flex flex-col gap-3">
-                        <button
-                            onClick={() => handleNavigation("/")}
-                            className="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors font-medium w-full text-left hover:bg-green-600 hover:text-white"
-                        >
-                            <FileText size={20} />
-                            Documentos
-                        </button>
-
-                        <button
-                            onClick={() => handleNavigation("/upload")}
-                            className="flex items-center gap-3 px-3 py-2 rounded-lg transition-colors font-medium w-full text-left hover:bg-green-600 hover:text-white"
-                        >
-                            <Upload size={20} />
-                            Subir
-                        </button>
-
-                    </nav>
+            <button className="mobile-menu" onClick={() => setIsOpen(true)} aria-label="Abrir menú"><Menu size={23} /></button>
+            {isOpen && <button className="sidebar-overlay" onClick={() => setIsOpen(false)} aria-label="Cerrar menú" />}
+            <aside className={`sidebar ${isOpen ? "sidebar-open" : ""}`}>
+                <div className="sidebar-brand">
+                    <span className="sidebar-logo"><FileStack size={25} /></span>
+                    <div><strong>Gestión IA</strong><small>UTM Documental</small></div>
+                    <button className="sidebar-close" onClick={() => setIsOpen(false)} aria-label="Cerrar menú"><X /></button>
+                </div>
+                <nav className="sidebar-nav">
+                    <NavLink to="/" end onClick={() => setIsOpen(false)}><Files size={20} /> Documentos</NavLink>
+                    {session?.role === "admin" && <NavLink to="/upload" onClick={() => setIsOpen(false)}><Upload size={20} /> Subir documento</NavLink>}
+                </nav>
+                <div className="sidebar-user">
+                    <span className="avatar">{session?.username.slice(0, 1).toUpperCase()}</span>
+                    <div><strong>{session?.username}</strong><small>{session?.role === "admin" ? "Administrador" : "Usuario"}</small></div>
+                    <button onClick={() => void logout()} title="Cerrar sesión" aria-label="Cerrar sesión"><LogOut size={19} /></button>
                 </div>
             </aside>
         </>

@@ -1,140 +1,103 @@
 import { useEffect, useMemo, useState } from "react";
-import { FileText } from "lucide-react";
+import { Eye, FileText, LoaderCircle, RefreshCw, Search, Trash2 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { api } from "../services/api";
+import { useAuth } from "../context/AuthContext";
+import { api, getApiError } from "../services/api";
+import type { ApiSuccess, DocumentItem, DocumentListData } from "../types/api";
 
-interface DocumentListProps {
-  refresh: boolean;
-  page?: number;
-  perPage?: number;
-  onPageChange?: (page: number) => void;
-}
+type Props = { refreshKey: number; onDocumentsChanged: () => void };
 
-type DocItem = {
-  filename: string;
-  modified_at?: number | string; // epoch sec (float) o string
-};
-
-type ListResponse =
-  | {
-      status: "success";
-      data: {
-        documents: DocItem[];
-        page: number;
-        per_page: number;
-        total: number;
-      };
-    }
-  | {
-      status: "error";
-      message?: string;
-    };
-
-export const DocumentList = ({
-  refresh,
-  page = 1,
-  perPage = 10,
-  onPageChange,
-}: DocumentListProps) => {
-  const [docs, setDocs] = useState<DocItem[]>([]);
+export const DocumentList = ({ refreshKey, onDocumentsChanged }: Props) => {
+  const { session } = useAuth();
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
-  const [err, setErr] = useState<string | null>(null);
-  const [meta, setMeta] = useState<{ page: number; per_page: number; total: number }>({
-    page,
-    per_page: perPage,
-    total: 0,
-  });
-
-  const fetchDocuments = async (p = page, pp = perPage) => {
-    setLoading(true);
-    setErr(null);
-    try {
-      const res = await api.get<ListResponse>(`/document/?page=${p}&per_page=${pp}`);
-      if (res.data.status !== "success") {
-        throw new Error(("message" in res.data && res.data.message) || "Respuesta inválida");
-      }
-      const payload = res.data.data;
-      setDocs(payload.documents || []);
-      setMeta({ page: payload.page, per_page: payload.per_page, total: payload.total });
-    } catch (e: any) {
-      setErr(e?.message || "Error al cargar documentos");
-      setDocs([]);
-    } finally {
-      setLoading(false);
-    }
-  };
+  const [error, setError] = useState("");
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const perPage = 10;
 
   useEffect(() => {
-    fetchDocuments(page, perPage);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [refresh, page, perPage]);
+    let active = true;
+    const load = async () => {
+      setLoading(true);
+      setError("");
+      try {
+        const response = await api.get<ApiSuccess<DocumentListData>>("/document/", { params: { page, per_page: perPage } });
+        if (!active) return;
+        setDocuments(response.data.data.documents || []);
+        setTotal(response.data.data.total);
+      } catch (reason) {
+        if (active) setError(getApiError(reason, "No se pudieron cargar los documentos."));
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    void load();
+    return () => { active = false; };
+  }, [page, refreshKey]);
 
-  const totalPages = useMemo(() => {
-    if (!meta.total) return 1;
-    return Math.max(1, Math.ceil(meta.total / meta.per_page));
-  }, [meta]);
+  const filtered = useMemo(
+    () => documents.filter((document) => document.filename.toLowerCase().includes(query.toLowerCase())),
+    [documents, query],
+  );
+  const totalPages = Math.max(1, Math.ceil(total / perPage));
 
-  const formatDate = (v?: number | string) => {
-    if (v == null) return "—";
-    // backend envía epoch en segundos (float). Si viene string, intenta parsear.
-    const num = typeof v === "string" ? Number(v) : v;
-    const ms = !isNaN(Number(num)) && Number(num) < 1e12 ? Number(num) * 1000 : Number(num);
-    const d = new Date(ms);
-    return isNaN(d.getTime()) ? "—" : d.toLocaleString();
-    // Si quieres solo fecha: d.toLocaleDateString()
+  const remove = async (filename: string) => {
+    if (!window.confirm(`¿Eliminar definitivamente “${filename}” y sus vectores indexados?`)) return;
+    setDeleting(filename);
+    setError("");
+    try {
+      await api.delete(`/document/${encodeURIComponent(filename)}`);
+      if (documents.length === 1 && page > 1) setPage((current) => current - 1);
+      else onDocumentsChanged();
+    } catch (reason) {
+      setError(getApiError(reason, "No se pudo eliminar el documento."));
+    } finally {
+      setDeleting(null);
+    }
   };
 
-  if (loading) return <p>Cargando documentos...</p>;
-  if (err) return <p className="text-red-600">Error: {err}</p>;
-  if (!docs.length) return <p>No hay documentos disponibles</p>;
+  const formatDate = (value?: number | string) => {
+    if (value == null) return "Sin fecha";
+    const numeric = Number(value);
+    const date = new Date(Number.isFinite(numeric) ? (numeric < 1e12 ? numeric * 1000 : numeric) : value);
+    return Number.isNaN(date.getTime()) ? "Sin fecha" : new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeStyle: "short" }).format(date);
+  };
 
   return (
-    <div className="space-y-4">
-      {docs.map((item, idx) => (
-        <div
-          key={item.filename + idx}
-          className="flex items-center justify-between p-4 bg-gray-100 rounded-lg shadow-sm border border-gray-200"
-        >
-          <div className="flex items-center gap-3">
-            <FileText className="text-green-600" />
-            <div>
-              <p className="font-semibold break-all">{item.filename}</p>
-              <p className="text-left text-sm text-gray-500">
-                Modificado: {formatDate(item.modified_at)}
-              </p>
-            </div>
-          </div>
-
-          {/* Abrir visor interno */}
-          <Link
-            to={`/viewer?name=${encodeURIComponent(item.filename)}`}
-            className="text-green-700 hover:underline"
-          >
-            Ver PDF
-          </Link>
-        </div>
-      ))}
-
-      {/* Paginación */}
-      <div className="flex items-center justify-center gap-2 pt-2">
-        <button
-          disabled={meta.page <= 1}
-          onClick={() => onPageChange?.(meta.page - 1)}
-          className="px-3 py-1 border rounded disabled:opacity-50"
-        >
-          Anterior
-        </button>
-        <span className="text-sm">
-          Página {meta.page} de {totalPages}
-        </span>
-        <button
-          disabled={meta.page >= totalPages}
-          onClick={() => onPageChange?.(meta.page + 1)}
-          className="px-3 py-1 border rounded disabled:opacity-50"
-        >
-          Siguiente
-        </button>
+    <section className="panel">
+      <div className="panel-toolbar">
+        <div className="search-box"><Search size={18} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Buscar en esta página…" /></div>
+        <button className="icon-button" onClick={onDocumentsChanged} title="Actualizar"><RefreshCw size={18} /></button>
       </div>
-    </div>
+      {error && <div className="alert alert-error">{error}</div>}
+      {loading ? (
+        <div className="empty-state"><LoaderCircle className="spin" /><p>Cargando documentos…</p></div>
+      ) : filtered.length === 0 ? (
+        <div className="empty-state"><FileText size={35} /><h3>{query ? "No hay coincidencias" : "No hay documentos"}</h3><p>{query ? "Prueba con otro nombre." : "Los documentos cargados aparecerán aquí."}</p></div>
+      ) : (
+        <div className="document-table-wrap">
+          <table className="document-table">
+            <thead><tr><th>Documento</th><th>Última modificación</th><th className="actions-heading">Acciones</th></tr></thead>
+            <tbody>{filtered.map((document) => (
+              <tr key={document.filename}>
+                <td><div className="file-cell"><span className="file-icon"><FileText size={20} /></span><span>{document.filename}</span></div></td>
+                <td>{formatDate(document.modified_at)}</td>
+                <td><div className="row-actions">
+                  <Link className="secondary-button compact" to={`/viewer?name=${encodeURIComponent(document.filename)}`}><Eye size={17} /> Ver</Link>
+                  {session?.role === "admin" && <button className="danger-button compact" disabled={deleting === document.filename} onClick={() => void remove(document.filename)}>{deleting === document.filename ? <LoaderCircle size={17} className="spin" /> : <Trash2 size={17} />} Eliminar</button>}
+                </div></td>
+              </tr>
+            ))}</tbody>
+          </table>
+        </div>
+      )}
+      <footer className="pagination">
+        <span>{total} documento{total === 1 ? "" : "s"}</span>
+        <div><button className="secondary-button compact" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Anterior</button><span>Página {page} de {totalPages}</span><button className="secondary-button compact" disabled={page >= totalPages} onClick={() => setPage((current) => current + 1)}>Siguiente</button></div>
+      </footer>
+    </section>
   );
 };
