@@ -100,6 +100,27 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .upload-submit { width: 100%; margin-top: 18px; }
 .back-link { display: inline-block; margin-top: 20px; color: #18794a; font-weight: 700; text-decoration: none; }
 
+.whatsapp-page > .alert { margin-bottom: 16px; }
+.whatsapp-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, .75fr); gap: 18px; }
+.whatsapp-status-card, .qr-card, .test-message-card { padding: 24px; }
+.whatsapp-status-card { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 18px; }
+.whatsapp-status-card h2, .qr-card h2, .test-message-card h2 { margin: 4px 0 7px; color: #20372b; }
+.whatsapp-status-card p, .qr-card p, .test-message-card p { margin: 0; color: #68756d; line-height: 1.5; }
+.whatsapp-status-card small, .qr-card small, .test-message-card small { color: #198754; font-size: .72rem; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.wa-status-icon { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 15px; color: #68756d; background: #edf2ef; }
+.wa-status-icon.connected { color: white; background: #1d9b5b; box-shadow: 0 9px 20px rgba(29,155,91,.2); }
+.wa-actions { grid-column: 1 / -1; display: flex; padding-top: 7px; }
+.wa-error-detail { display: block; margin-top: 10px; color: #a4382f; font-size: .82rem; }
+.qr-card { display: flex; align-items: center; flex-direction: column; text-align: center; }
+.qr-card img { width: min(100%, 260px); margin: 18px 0; border: 1px solid #dfeae3; border-radius: 13px; }
+.qr-placeholder { display: grid; place-items: center; align-content: center; min-height: 260px; color: #2a8f59; }
+.qr-placeholder p { max-width: 280px; margin-top: 14px; }
+.test-message-card { margin-top: 18px; }
+.test-message-card form { display: grid; grid-template-columns: minmax(180px, .6fr) minmax(240px, 1fr) auto; align-items: end; gap: 13px; margin-top: 20px; }
+.test-message-card label { display: grid; gap: 7px; color: #34493d; font-size: .82rem; font-weight: 700; }
+.test-message-card input { min-height: 42px; padding: 0 12px; border: 1px solid #cfddd4; border-radius: 10px; outline: 0; }
+.test-message-card input:focus { border-color: #27945d; box-shadow: 0 0 0 3px rgba(39,148,93,.11); }
+
 .viewer-shell { min-height: 100vh; background: #e9eeeb; }
 .viewer-toolbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 64px; padding: 10px 24px; border-bottom: 1px solid #d7dfda; background: rgba(255,255,255,.95); backdrop-filter: blur(10px); }
 .viewer-toolbar > div { display: flex; align-items: center; gap: 17px; min-width: 0; }
@@ -120,6 +141,8 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .sidebar-overlay { position: fixed; inset: 0; z-index: 25; display: block; border: 0; background: rgba(8,25,17,.45); }
   .page-shell { padding: 80px 22px 35px; }
   .stats-grid { grid-template-columns: 1fr; }
+  .whatsapp-grid { grid-template-columns: 1fr; }
+  .test-message-card form { grid-template-columns: 1fr; }
 }
 @media (max-width: 650px) {
   .login-card { padding: 30px 23px; }

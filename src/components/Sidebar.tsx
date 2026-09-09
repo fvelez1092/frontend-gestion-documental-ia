@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { FileStack, Files, LogOut, Menu, Upload, X } from "lucide-react";
+import { FileStack, Files, LogOut, Menu, MessageCircle, Upload, X } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 
@@ -20,6 +20,7 @@ export const Sidebar = () => {
                 <nav className="sidebar-nav">
                     <NavLink to="/" end onClick={() => setIsOpen(false)}><Files size={20} /> Documentos</NavLink>
                     {session?.role === "admin" && <NavLink to="/upload" onClick={() => setIsOpen(false)}><Upload size={20} /> Subir documento</NavLink>}
+                    {session?.role === "admin" && <NavLink to="/whatsapp" onClick={() => setIsOpen(false)}><MessageCircle size={20} /> Bot de WhatsApp</NavLink>}
                 </nav>
                 <div className="sidebar-user">
                     <span className="avatar">{session?.username.slice(0, 1).toUpperCase()}</span>

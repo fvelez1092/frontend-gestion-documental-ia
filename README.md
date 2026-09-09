@@ -11,12 +11,14 @@ Interfaz web en React y TypeScript para administrar los documentos utilizados po
 - Descarga de documentos desde el visor.
 - Panel de estadísticas del índice documental.
 - Carga, eliminación y reindexación disponibles únicamente para administradores.
+- Conexión del bot de WhatsApp mediante QR, consulta de estado y mensaje de prueba.
 - Mensajes de error proporcionados por el backend.
 
 ## Requisitos
 
 - Node.js 20 o superior.
 - Backend `api_ia_utm` en ejecución.
+- Servicio `chatboot-ia-utm` en ejecución para utilizar el módulo de WhatsApp.
 - Un usuario creado en el backend mediante `flask create-admin` o las rutas de administración.
 
 ## Configuración
@@ -29,9 +31,14 @@ cp .env.example .env
 
 ```env
 VITE_API_URL=http://localhost:5000
+VITE_WHATSAPP_API_URL=http://localhost:5005
 ```
 
 El origen donde se ejecuta el frontend también debe estar incluido en `CORS_ORIGINS` del backend. Para Vite local, el backend ya contempla de forma predeterminada `http://localhost:5173`.
+
+El mismo origen debe estar configurado en `FRONTEND_ORIGINS` dentro del `.env`
+de `chatboot-ia-utm`. El módulo de WhatsApp solo aparece para administradores y
+reutiliza el JWT del inicio de sesión.
 
 ## Ejecución
 
@@ -57,3 +64,4 @@ npm run build
 | Subir documentos | No | Sí |
 | Eliminar documentos | No | Sí |
 | Reindexar documentos | No | Sí |
+| Administrar el bot de WhatsApp | No | Sí |

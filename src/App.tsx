@@ -5,6 +5,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { Home } from "./pages/Home";
 import { LoginPage } from "./pages/LoginPage";
 import { UploadPage } from "./pages/UploadPage";
+import { WhatsAppPage } from "./pages/WhatsAppPage";
 
 const ProtectedLayout = () => {
   const { isAuthenticated } = useAuth();
@@ -32,6 +33,7 @@ const AppRoutes = () => {
         <Route path="viewer" element={<DocumentViewerPage />} />
         <Route element={<AdminRoute />}>
           <Route path="upload" element={<UploadPage />} />
+          <Route path="whatsapp" element={<WhatsAppPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
