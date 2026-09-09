@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, LoaderCircle, Minus, Plus } from "lucide-react";
 import { Document, Page, pdfjs } from "react-pdf";
 import "react-pdf/dist/Page/AnnotationLayer.css";
@@ -11,30 +11,45 @@ pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.m
 export default function DocumentViewerPage() {
   const [params] = useSearchParams();
   const name = params.get("name") || "";
-  const [pdf, setPdf] = useState<Blob | null>(null);
+  const [pdf, setPdf] = useState<Uint8Array | null>(null);
   const [error, setError] = useState("");
   const [numPages, setNumPages] = useState(0);
   const [page, setPage] = useState(Math.max(1, Number(params.get("page")) || 1));
   const [scale, setScale] = useState(1.05);
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     const load = async () => {
       if (!name) { setError("No se indicó el documento que se debe abrir."); return; }
+      setPdf(null);
+      setError("");
       try {
-        const response = await api.get<Blob>("/document/view", { params: { name }, responseType: "blob" });
-        if (active) setPdf(response.data);
+        const requestId = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random()}`;
+        const response = await api.get<ArrayBuffer>("/document/view", {
+          params: { name, request_id: requestId },
+          responseType: "arraybuffer",
+          signal: controller.signal,
+          headers: { "Cache-Control": "no-cache" },
+        });
+        const bytes = new Uint8Array(response.data);
+        const signature = new TextDecoder().decode(bytes.slice(0, 5));
+        if (!signature.startsWith("%PDF-")) {
+          throw new Error("La respuesta del servidor no contiene un PDF válido.");
+        }
+        setPdf(bytes);
       } catch (reason) {
-        if (active) setError(getApiError(reason, "No se pudo abrir el documento."));
+        if (!controller.signal.aborted) setError(getApiError(reason, "No se pudo abrir el documento."));
       }
     };
     void load();
-    return () => { active = false; };
+    return () => controller.abort();
   }, [name]);
+
+  const pdfSource = useMemo(() => pdf ? { data: pdf } : null, [pdf]);
 
   const download = () => {
     if (!pdf) return;
-    const url = URL.createObjectURL(pdf);
+    const url = URL.createObjectURL(new Blob([pdf.slice().buffer], { type: "application/pdf" }));
     const link = window.document.createElement("a");
     link.href = url; link.download = name; link.click();
     URL.revokeObjectURL(url);
@@ -51,7 +66,7 @@ export default function DocumentViewerPage() {
           <button disabled={!pdf} onClick={download} title="Descargar"><Download size={18} /></button>
         </div>
       </header>
-      {error ? <div className="viewer-message alert alert-error">{error}</div> : !pdf ? <div className="viewer-message"><LoaderCircle className="spin" /><p>Cargando PDF protegido…</p></div> : <div className="pdf-canvas"><Document file={pdf} onLoadSuccess={({ numPages: count }) => { setNumPages(count); setPage((value) => Math.min(value, count)); }} onLoadError={() => setError("El archivo no pudo ser interpretado como PDF.")}><Page pageNumber={page} scale={scale} renderTextLayer renderAnnotationLayer /></Document></div>}
+      {error ? <div className="viewer-message alert alert-error">{error}</div> : !pdfSource ? <div className="viewer-message"><LoaderCircle className="spin" /><p>Cargando PDF protegido…</p></div> : <div className="pdf-canvas"><Document file={pdfSource} onLoadSuccess={({ numPages: count }) => { setNumPages(count); setPage((value) => Math.min(value, count)); }} onLoadError={() => setError("El archivo no pudo ser interpretado como PDF.")}><Page pageNumber={page} scale={scale} renderTextLayer renderAnnotationLayer /></Document></div>}
     </div>
   );
 }
