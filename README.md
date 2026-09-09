@@ -30,7 +30,7 @@ cp .env.example .env
 ```
 
 ```env
-VITE_API_URL=http://localhost:5000
+VITE_API_URL=http://localhost:5001
 VITE_WHATSAPP_API_URL=http://localhost:5005
 ```
 
