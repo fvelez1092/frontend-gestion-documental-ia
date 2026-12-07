@@ -26,7 +26,14 @@ export const DocumentList = ({ refreshKey, onDocumentsChanged }: Props) => {
       try {
         const response = await api.get<ApiSuccess<DocumentListData>>("/document/", { params: { page, per_page: perPage } });
         if (!active) return;
-        setDocuments(response.data.data.documents || []);
+        setDocuments([...(response.data.data.documents || [])].sort((a, b) => {
+          const dateA = getModifiedTime(a.modified_at);
+          const dateB = getModifiedTime(b.modified_at);
+          if (dateA == null && dateB == null) return a.filename.localeCompare(b.filename, "es");
+          if (dateA == null) return 1;
+          if (dateB == null) return -1;
+          return dateB - dateA || a.filename.localeCompare(b.filename, "es");
+        }));
         setTotal(response.data.data.total);
       } catch (reason) {
         if (active) setError(getApiError(reason, "No se pudieron cargar los documentos."));
@@ -60,9 +67,9 @@ export const DocumentList = ({ refreshKey, onDocumentsChanged }: Props) => {
   };
 
   const formatDate = (value?: number | string) => {
-    if (value == null) return "Sin fecha";
-    const numeric = Number(value);
-    const date = new Date(Number.isFinite(numeric) ? (numeric < 1e12 ? numeric * 1000 : numeric) : value);
+    const timestamp = getModifiedTime(value);
+    if (timestamp == null) return "Sin fecha";
+    const date = new Date(timestamp);
     return Number.isNaN(date.getTime()) ? "Sin fecha" : new Intl.DateTimeFormat("es-EC", { dateStyle: "medium", timeStyle: "short" }).format(date);
   };
 
@@ -100,4 +107,11 @@ export const DocumentList = ({ refreshKey, onDocumentsChanged }: Props) => {
       </footer>
     </section>
   );
+};
+
+const getModifiedTime = (value?: number | string): number | null => {
+  if (value == null || value === "") return null;
+  const numeric = Number(value);
+  const timestamp = Number.isFinite(numeric) ? (numeric < 1e12 ? numeric * 1000 : numeric) : new Date(value).getTime();
+  return Number.isFinite(timestamp) ? timestamp : null;
 };

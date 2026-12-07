@@ -62,6 +62,26 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 .stats-grid article div { display: grid; gap: 4px; }
 .stats-grid small { color: #748078; }
 .stats-grid strong { font-size: 1.35rem; }
+.ai-tools { margin: 0 0 22px; }
+.ai-tools-heading { margin-bottom: 14px; }
+.ai-tools-heading .eyebrow { margin: 0 0 5px; }
+.ai-tools-heading h2 { margin: 0 0 5px; color: #20372b; font-size: 1.25rem; }
+.ai-tools-heading > div > p:last-child { margin: 0; color: #68756d; font-size: .9rem; }
+.ai-tools-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.ai-card { display: grid; justify-items: start; align-content: start; gap: 16px; padding: 20px; }
+.ai-card-title { display: flex; align-items: center; gap: 12px; }
+.ai-card-title h3 { margin: 0 0 3px; color: #20372b; font-size: 1rem; }
+.ai-card-title p, .ai-hint { margin: 0; color: #68756d; font-size: .83rem; line-height: 1.45; }
+.ai-icon { display: grid; place-items: center; width: 42px; height: 42px; flex: 0 0 auto; border-radius: 11px; color: #18794a; background: #eaf7f0; }
+.ai-result { width: 100%; padding: 13px; border: 1px solid #bee2ce; border-radius: 10px; color: #12663d; background: #effaf4; }
+.ai-result.unavailable { border-color: #f2cdc9; color: #9b251c; background: #fff3f2; }
+.ai-result > strong { display: block; font-size: .88rem; }
+.ai-models { display: grid; gap: 8px; margin-top: 12px; }
+.ai-model-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: #365443; font-size: .8rem; }
+.ai-model-row > span { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; }
+.ai-model-row svg { color: #16804c; }
+.unavailable .ai-model-row svg { color: #b42318; }
+.ai-model-row small { color: #68756d; text-align: right; }
 .panel, .upload-card { border: 1px solid #dfeae3; border-radius: 16px; background: white; box-shadow: 0 6px 22px rgba(24,65,43,.045); }
 .panel-toolbar { display: flex; justify-content: space-between; gap: 12px; padding: 17px 19px; border-bottom: 1px solid #e7eee9; }
 .search-box { width: min(100%, 390px); background: #fafcfb; }
@@ -142,6 +162,7 @@ button:disabled { cursor: not-allowed; opacity: .55; }
   .page-shell { padding: 80px 22px 35px; }
   .stats-grid { grid-template-columns: 1fr; }
   .whatsapp-grid { grid-template-columns: 1fr; }
+  .ai-tools-grid { grid-template-columns: 1fr; }
   .test-message-card form { grid-template-columns: 1fr; }
 }
 @media (max-width: 650px) {

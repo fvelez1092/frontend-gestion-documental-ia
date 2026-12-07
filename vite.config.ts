@@ -7,8 +7,8 @@ export default defineConfig({
   server: {
     proxy: {
       "/document": {
-        //target: 'https://5tc6z82k-5000.use2.devtunnels.ms',
-        target: "http://localhost:5000",
+        target: "https://f93wbdc3-5000.brs.devtunnels.ms",
+        //target: "http://localhost:5000",
         changeOrigin: true,
         secure: false,
       },
